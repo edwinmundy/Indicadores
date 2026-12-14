@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Consulta de ventas, márgenes, atenciones y cierres de caja por período.">
+  <title>Explorador de indicadores</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235ce1bd'/%3E%3Cpath d='M7 24V14h4v10zm7 0V5h4v19zm7 0V10h4v14z' fill='%23091318'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="analisis/estilos.css">
+  <script defer src="objetivos-base.js"></script>
+  <script defer src="modules/modelo-objetivos.js"></script>
+  <script defer src="modules/modelo-eliminaciones.js"></script>
+  <script defer src="modules/modelo-textos.js"></script>
+  <script defer src="modules/modelo-atenciones.js"></script>
+  <script defer src="modules/modelo-escala.js"></script>
+  <script defer src="modules/modelo-grupos.js"></script>
+  <script defer src="modules/modelo-cierres.js"></script>
+  <script defer src="modules/modelo-independientes.js"></script>
+  <script defer src="modules/modelo-metricas.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="analisis/modelo.js"></script>
+  <script defer src="analisis/ejemplo.js"></script>
+  <script defer src="analisis/panel.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 16V3m-6 6 6-6 6 6"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M3 16v4h18v-4M12 15V3m-6 6 6 6 6-6"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 4v16h18M6 15l5-6 4 3 6-8"/></symbol>
+</svg>
+<header><div class="wrap bar">
+  <a class="brand" href="index.html" title="Volver al registro de ventas"><span class="logo"><i></i><i></i><i></i></span>INDICADORES</a>
+  <a class="back" href="index.html">Registro de ventas <span aria-hidden="true">↗</span></a>
+  <div class="actions source">
+    <span id="source" role="status">Consultando datos…</span>
+    <button id="reload" title="Leer de nuevo el registro de este navegador" aria-label="Leer de nuevo el registro de este navegador"><svg><use href="#refresh"/></svg></button>
+    <button data-file><svg><use href="#upload"/></svg>Abrir respaldo</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><h1>Explorador de indicadores</h1><p id="caption">Consulta tus datos sin modificar el registro.</p></div>
+    <div class="actions">
+      <button id="help" class="link"><svg><use href="#info"/></svg>Cómo se calcula</button>
+      <button id="export" class="primary" hidden><svg><use href="#download"/></svg>Exportar CSV</button>
+    </div>
+  </div>
+  <noscript>Activa JavaScript para consultar los indicadores.</noscript>
+  <p id="error" role="alert" hidden></p>
+  <div id="banner" hidden><span id="origin"></span><button class="link" id="return">Volver a mis datos <svg><use href="#arrow"/></svg></button></div>
+  <section class="panel welcome" id="welcome" hidden>
+    <div>
+      <p class="eyebrow">CONSULTA DE SOLO LECTURA</p>
+      <h2>Abre tus datos para empezar</h2>
+      <p id="emptyText">No hay datos en este navegador. En el registro de ventas, pulsa <b>Respaldar datos</b> y abre aquí el archivo JSON que descargaste.</p>
+      <div class="actions"><button data-file class="primary"><svg><use href="#upload"/></svg>Abrir respaldo JSON</button><button id="sample">Ver ejemplo <svg><use href="#arrow"/></svg></button></div>
+    </div>
+    <div class="preview" aria-hidden="true">
+      <svg viewBox="0 0 400 180" fill="none">
+        <defs>
+          <pattern id="grid" width="40" height="36" patternUnits="userSpaceOnUse"><path d="M40 0H0V36" stroke="#31444c"/></pattern>
+          <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#5ce1bd" stop-opacity=".34"/><stop offset="1" stop-color="#5ce1bd" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect width="400" height="180" fill="url(#grid)"/>
+        <path d="M0 147 48 121 88 129 132 74 174 98 214 55 255 84 298 39 346 56 400 10V180H0Z" fill="url(#fade)"/>
+        <path d="M0 147 48 121 88 129 132 74 174 98 214 55 255 84 298 39 346 56 400 10" stroke="#5ce1bd" stroke-width="3"/>
+        <path d="M0 161 48 140 88 149 132 119 174 132 214 98 255 121 298 97 346 114 400 78" stroke="#92a6ff" stroke-width="2"/>
+        <path d="M298 39V180" stroke="#5ce1bd" stroke-dasharray="4 4"/>
+        <circle cx="298" cy="39" r="14" fill="#5ce1bd" opacity=".15"/><circle cx="298" cy="39" r="5" fill="#5ce1bd"/>
+      </svg>
+    </div>
+  </section>
+  <div id="dashboard" hidden>
+    <section class="panel filters" aria-label="Filtros del período">
+      <div><span class="label">Rango por</span><div class="segment" id="mode"><button data-value="date" aria-pressed="true">Fechas</button><button data-value="week" aria-pressed="false">Semanas</button></div></div>
+      <label>Desde<input id="from" type="date" required></label>
+      <label>Hasta<input id="to" type="date" required></label>
+      <div class="quick"><button data-weeks="4">4 sem.</button><button data-weeks="13">13 sem.</button><button data-weeks="0">Todo</button></div>
+      <div class="group"><span class="label">Agrupar por</span><div class="segment" id="unit"><button data-value="day" aria-pressed="false">Día</button><button data-value="week" aria-pressed="true">Semana</button><button data-value="month" aria-pressed="false">Mes</button></div></div>
+    </section>
+    <p id="rangeError" role="alert" hidden></p>
+    <div id="results">
+      <section class="cards" id="cards" aria-label="Resumen del período"></section>
+      <p id="coverage" hidden></p>
+      <div class="split">
+        <section class="panel plot">
+          <div class="row"><h2><svg><use href="#chart"/></svg>Evolución</h2>
+            <select id="metric" aria-label="Indicador del gráfico"></select>
+            <label class="toggle"><input id="running" type="checkbox">Acumulado</label>
+          </div>
+          <div id="chartArea" tabindex="0" aria-label="Gráfico interactivo. Usa las flechas izquierda y derecha para consultar los valores."></div>
+          <div id="summary"></div>
+        </section>
+        <section class="panel rank">
+          <div class="row"><h2>Cajeros</h2>
+            <select id="order" aria-label="Orden de los cajeros">
+              <option value="bad:-1">Más fallas</option><option value="bad:1">Menos fallas</option>
+              <option value="rate:-1">Mayor % de fallas</option><option value="rate:1">Menor % de fallas</option>
+              <option value="visits:-1">Más atenciones</option><option value="grossTicket:-1">Mayor ticket bruto</option>
+              <option value="events:-1">Más eliminaciones</option><option value="removed:-1">Mayor monto eliminado</option>
+            </select>
+          </div>
+          <p id="scope"></p>
+          <div id="ranking"></div>
+          <div class="row bottom"><label class="toggle" id="extendBox"><input id="extend" type="checkbox">Ampliar a semanas completas</label><button class="link" id="all">Ver todos <svg><use href="#arrow"/></svg></button></div>
+        </section>
+      </div>
+      <section class="panel detail" id="detail">
+        <div class="row">
+          <div class="tabs" id="tabs" aria-label="Desglose">
+            <button data-value="time" aria-pressed="true">Por período</button>
+            <button data-value="staff" aria-pressed="false">Cajeros</button>
+            <button data-value="groups" aria-pressed="false">Grupos y APPs</button>
+            <button data-value="other" aria-pressed="false">Otros indicadores</button>
+          </div>
+          <input id="search" type="search" aria-label="Buscar en tabla" placeholder="Buscar en tabla…">
+          <button id="csv" title="Descargar tabla filtrada en CSV" aria-label="Descargar tabla filtrada en CSV"><svg><use href="#download"/></svg></button>
+        </div>
+        <p id="tableNote"></p>
+        <div class="tableBox"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+        <div class="row pager"><span id="count"></span><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
+      </section>
+    </div>
+  </div>
+  <footer><span>Solo lectura · Los datos se procesan en este navegador.</span><span>Pesos chilenos (CLP) · Semanas ISO de lunes a domingo</span></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="row"><h2 id="guideTitle">Cómo se calcula</h2><button id="close" aria-label="Cerrar">×</button></div>
+  <p><b>Venta neta</b> suma el neto y ambos exentos del libro de boletas. Las compras semanales se reparten entre los días con boletas antes de aplicar el filtro.</p>
+  <p><b>MC del período</b> divide la diferencia entre ventas y compras por las ventas. Solo considera días con compra asignada. Una compra de cero es válida. Con venta total cero no hay porcentaje.</p>
+  <p><b>MC promedio</b> es la media simple de los márgenes válidos de cada día, semana o mes según la agrupación. Los extremos del rango incluyen solo las fechas seleccionadas.</p>
+  <p><b>Atenciones</b> provienen del reporte semanal de ventas por cajero. El registro las reparte entre días con boletas o, si no hay boletas, entre siete días. SA y APPs usan el mismo criterio de fechas.</p>
+  <p><b>Ticket promedio</b> divide la venta neta por las atenciones de las fechas que tienen ambos datos. Por cajero se usa la venta bruta del reporte y se indica como ticket bruto.</p>
+  <p><b>Fallas</b> son cierres malos. La tasa divide fallas por cierres totales. Se agrupan los nombres sin distinguir acentos, mayúsculas ni espacios repetidos. El ranking excluye a quien no tiene cierres cuando se mide por fallas.</p>
+  <p><b>Cajeros</b> usa semanas completas para cierres, ventas y atenciones. Ampliar incluye enteras las semanas que tocan el rango, solo en esta sección. Las eliminaciones siempre usan su fecha exacta y se cuentan por fila.</p>
+  <p><b>Acumulado</b> muestra el avance desde el inicio del rango en el gráfico y la tabla por período. Los porcentajes y tickets se recalculan con sus bases. Las tarjetas resumen todo el rango. El guion indica datos ausentes o una división sin base.</p>
+  <p><b>Exportar CSV</b> descarga todas las filas de la tabla activa según la búsqueda y el orden elegidos.</p>
+</dialog>
+</body>
+</html>
